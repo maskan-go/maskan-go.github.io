@@ -406,7 +406,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>جو</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-3</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-4</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -940,16 +940,16 @@ function compressImage(file, cb) {
 }
 
 /* ---------- عملاء ---------- */
-var CLIENT_KINDS = ['شراء شقة','شراء أرض','شراء محل / تجاري','بيع شقة','بيع أرض','بيع عقار','إيجار شقة','أخرى'];
+var PROP_KINDS = ['شقة','أرض','محل / تجاري','فيلا / بيت','أخرى'];
 var clientFilter = 'الكل';
 function setClientFilter(f) { clientFilter = f; renderClients(); }
 function clientGroup(k) { k = String(k || ''); return k.indexOf('شراء') === 0 ? 'شراء' : k.indexOf('بيع') === 0 ? 'بيع' : k.indexOf('إيجار') === 0 ? 'إيجار' : 'أخرى'; }
 function renderClients() {
   const all = DB['عملاء'] || [];
   const rows = clientFilter === 'الكل' ? all : all.filter(r => clientGroup(r['يهتم بـ']) === clientFilter);
-  const chips = '<div class="chips" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap">' + ['الكل','شراء','بيع','إيجار'].map(function (f) {
+  const chips = '<div class="chips" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap">' + ['الكل','شراء','بيع'].map(function (f) {
     const n = f === 'الكل' ? all.length : all.filter(r => clientGroup(r['يهتم بـ']) === f).length;
-    return '<button class="btn ' + (clientFilter === f ? 'btn-gold' : 'btn-ghost') + ' btn-sm" onclick="setClientFilter(\'' + f + '\')">' + f + ' (' + n + ')</button>';
+    return '<button class="btn ' + (clientFilter === f ? 'btn-gold' : 'btn-ghost') + ' btn-sm" onclick="setClientFilter(\'' + f + '\')">' + (f === 'شراء' ? '🔍 طالبين شراء' : f === 'بيع' ? '🏠 ملاك بيبيعوا' : f) + ' (' + n + ')</button>';
   }).join('') + '</div>';
   if (!all.length) { document.getElementById('app').innerHTML = '<div class="empty"><div class="big">👥</div>لسه مفيش عملاء. دوس + عشان تسجل أول عميل.</div>'; return; }
   document.getElementById('app').innerHTML = chips + (rows.length ? '' : '<div class="empty">مفيش عملاء في الفئة دي</div>') + rows.map(r =>
@@ -957,8 +957,8 @@ function renderClients() {
     '<div class="avatar">' + esc(String(r['الاسم'] || '؟').trim().charAt(0)) + '</div>' +
     '<div class="rbody"><div class="rname">' + esc(r['الاسم']) + '</div>' +
     '<div class="rmeta">' + esc(r['رقم التليفون']) + '</div>' +
-    '<span class="tag" style="' + (clientGroup(r['يهتم بـ'])==='شراء' ? 'background:#e3f4ea;color:#17824a' : clientGroup(r['يهتم بـ'])==='بيع' ? 'background:#fdeacb;color:#b45f06' : '') + '">' + esc(r['يهتم بـ']) + (r['الميزانية ج.م'] ? ' · ' + fmtPrice(r['الميزانية ج.م']) : '') + '</span>' +
-    (r['ملاحظات'] ? '<div class="rmeta">' + esc(r['ملاحظات']) + '</div>' : '') +
+    '<span class="tag" style="' + (clientGroup(r['يهتم بـ'])==='شراء' ? 'background:#e3f4ea;color:#17824a' : clientGroup(r['يهتم بـ'])==='بيع' ? 'background:#fdeacb;color:#b45f06' : '') + '">' + (clientGroup(r['يهتم بـ']) === 'بيع' ? '🏠 يبيع ' : clientGroup(r['يهتم بـ']) === 'شراء' ? '🔍 طالب ' : '') + esc(String(r['يهتم بـ'] || '').replace(/^(شراء|بيع)\s*/, '')) + (r['الميزانية ج.م'] ? ' · ' + (clientGroup(r['يهتم بـ']) === 'بيع' ? 'السعر ' : 'ميزانية ') + fmtPrice(r['الميزانية ج.م']) : '') + '</span>' +
+    (function () { var d = parseDetail(r['ملاحظات']); var bits = []; if (r['المنطقة المفضلة']) bits.push('📍 ' + esc(r['المنطقة المفضلة'])); if (d.rooms) bits.push('🛏 ' + esc(d.rooms) + ' غرف'); if (d.area) bits.push('📐 ' + esc(d.area) + ' م²'); return (bits.length ? '<div class="rmeta">' + bits.join(' · ') + '</div>' : '') + (d.rest ? '<div class="rmeta">' + esc(d.rest) + '</div>' : ''); })() +
     '<div class="btnrow">' +
     '<a class="btn btn-call btn-sm" href="tel:' + esc(r['رقم التليفون']) + '">' + PHONE_IC + ' اتصل</a>' +
     '<a class="btn btn-wa btn-sm" target="_blank" href="https://wa.me/' + waNum(r['رقم التليفون']) + '">' + WA_IC + ' واتساب</a>' +
@@ -967,15 +967,36 @@ function renderClients() {
     '</div></div></div></div>'
   ).join('');
 }
+function parseDetail(notes) {
+  var m = /^\[غرف (\d*)\s*\|\s*(\d*)م²\]\s*/.exec(String(notes || ''));
+  return m ? { rooms: m[1], area: m[2], rest: String(notes).slice(m[0].length) } : { rooms: '', area: '', rest: String(notes || '') };
+}
+function clientKindOf(r) { var g = clientGroup((r || {})['يهتم بـ']); return g === 'بيع' ? 'بيع' : 'شراء'; }
+function setClientKind(k) {
+  document.getElementById('f-kind').value = k;
+  document.getElementById('kb-شراء').className = 'btn btn-sm ' + (k === 'شراء' ? 'btn-gold' : 'btn-ghost');
+  document.getElementById('kb-بيع').className = 'btn btn-sm ' + (k === 'بيع' ? 'btn-gold' : 'btn-ghost');
+  document.getElementById('lbl-budget').textContent = k === 'بيع' ? 'السعر المطلوب ج.م' : 'الميزانية ج.م';
+  document.getElementById('lbl-area').textContent = k === 'بيع' ? 'مساحة العقار م²' : 'المساحة المطلوبة م² (تقريبًا)';
+  document.getElementById('lbl-region').textContent = k === 'بيع' ? 'منطقة العقار' : 'المنطقة المفضلة';
+}
 function clientForm(r) {
   r = r || {};
   const v = k => esc(r[k] || '');
-  return '<label>الاسم</label><input id="f-الاسم" value="' + v('الاسم') + '">' +
+  const kind = clientKindOf(r);
+  const pk = String(r['يهتم بـ'] || '').replace(/^(شراء|بيع|إيجار)\s*/, '');
+  const d = parseDetail(r['ملاحظات']);
+  return '<label>نوع العميل</label><input type="hidden" id="f-kind" value="' + kind + '">' +
+  '<div class="btnrow"><button type="button" id="kb-شراء" class="btn btn-sm ' + (kind === 'شراء' ? 'btn-gold' : 'btn-ghost') + '" onclick="setClientKind(\'شراء\')">🔍 طالب شراء</button>' +
+  '<button type="button" id="kb-بيع" class="btn btn-sm ' + (kind === 'بيع' ? 'btn-gold' : 'btn-ghost') + '" onclick="setClientKind(\'بيع\')">🏠 صاحب عقار يبيع</button></div>' +
+  '<label>الاسم</label><input id="f-الاسم" value="' + v('الاسم') + '">' +
   '<label>رقم التليفون</label><input id="f-رقم التليفون" inputmode="tel" value="' + v('رقم التليفون') + '" placeholder="01xxxxxxxxx">' +
-  '<label>نوع الطلب</label><select id="f-يهتم بـ">' + CLIENT_KINDS.map(function (o) { return '<option' + (v('يهتم بـ')===o?' selected':'') + '>' + o + '</option>'; }).join('') + (v('يهتم بـ') && CLIENT_KINDS.indexOf(r['يهتم بـ'])<0 ? '<option selected>' + v('يهتم بـ') + '</option>' : '') + '</select>' +
-  '<div class="formrow"><div><label>الميزانية ج.م</label><input id="f-الميزانية ج.م" inputmode="numeric" value="' + v('الميزانية ج.م') + '"></div>' +
-  '<div><label>المنطقة المفضلة</label><input id="f-المنطقة المفضلة" value="' + v('المنطقة المفضلة') + '"></div></div>' +
-  '<label>ملاحظات</label><textarea id="f-ملاحظات">' + v('ملاحظات') + '</textarea>';
+  '<label>نوع العقار</label><select id="f-pk">' + PROP_KINDS.map(function (o) { return '<option' + (pk === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' +
+  '<div class="formrow"><div><label id="lbl-budget">' + (kind === 'بيع' ? 'السعر المطلوب ج.م' : 'الميزانية ج.م') + '</label><input id="f-الميزانية ج.م" inputmode="numeric" value="' + v('الميزانية ج.م') + '"></div>' +
+  '<div><label id="lbl-region">' + (kind === 'بيع' ? 'منطقة العقار' : 'المنطقة المفضلة') + '</label><input id="f-المنطقة المفضلة" value="' + v('المنطقة المفضلة') + '"></div></div>' +
+  '<div class="formrow"><div><label>عدد الغرف</label><input id="f-rooms" inputmode="numeric" value="' + esc(d.rooms) + '"></div>' +
+  '<div><label id="lbl-area">' + (kind === 'بيع' ? 'مساحة العقار م²' : 'المساحة المطلوبة م² (تقريبًا)') + '</label><input id="f-areaM" inputmode="numeric" value="' + esc(d.area) + '"></div></div>' +
+  '<label>ملاحظات</label><textarea id="f-ملاحظات">' + esc(d.rest) + '</textarea>';
 }
 function openEditClient(id) {
   const r = id ? (DB['عملاء'] || []).find(x => String(x['رقم']) === String(id)) : null;
@@ -987,10 +1008,14 @@ function openEditClient(id) {
   document.body.insertAdjacentHTML('beforeend', h);
 }
 function saveClient(id) {
+  const kind = gv('f-kind') || 'شراء';
+  const rooms = (gv('f-rooms') || '').trim(), areaM = (gv('f-areaM') || '').trim();
+  let notes = gv('f-ملاحظات') || '';
+  if (rooms || areaM) notes = '[غرف ' + rooms + ' | ' + areaM + 'م²] ' + notes;
   const obj = {
-    'الاسم': gv('f-الاسم'), 'رقم التليفون': gv('f-رقم التليفون'), 'يهتم بـ': gv('f-يهتم بـ'),
+    'الاسم': gv('f-الاسم'), 'رقم التليفون': gv('f-رقم التليفون'), 'يهتم بـ': kind + ' ' + gv('f-pk'),
     'الميزانية ج.م': gv('f-الميزانية ج.م'), 'المنطقة المفضلة': gv('f-المنطقة المفضلة'),
-    'ملاحظات': gv('f-ملاحظات'), 'تاريخ التسجيل': new Date().toISOString().slice(0, 10)
+    'ملاحظات': notes, 'تاريخ التسجيل': new Date().toISOString().slice(0, 10)
   };
   if (!obj['الاسم'] || !obj['رقم التليفون']) { toast('اكتب الاسم ورقم التليفون'); return; }
   if (id) {

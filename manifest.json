@@ -1,7 +1,7 @@
 {
- "name": "مسكن جو",
- "short_name": "مسكن جو",
- "description": "مسكن جو للتسويق العقاري - كفر الدوار",
+ "name": "مسكن Go",
+ "short_name": "مسكن Go",
+ "description": "مسكن Go للتسويق العقاري - كفر الدوار",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

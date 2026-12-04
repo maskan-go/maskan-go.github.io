@@ -1152,7 +1152,7 @@ function run(fn, args, onOk, msg) {
   if (__runLock) return; /* ضغطة تانية وهو بيحفظ: تتجاهل عشان ميتسجلش مرتين */
   __runLock = true;
   __runTimer = setTimeout(__unlock, 45000);
-  document.querySelectorAll('.modal-bg .btn-gold').forEach(function (b) { b.dataset.t = b.textContent; b.textContent = 'بيتحفظ...'; });
+  document.querySelectorAll('.modal-bg .btn-gold').forEach(function (b) { if (b.textContent.trim() === 'حفظ') { b.dataset.t = b.textContent; b.textContent = 'بيتحفظ...'; } });
   document.querySelectorAll('.modal-bg button').forEach(function (b) { b.disabled = true; });
   const done = function () {
     __unlock();

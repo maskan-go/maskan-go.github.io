@@ -535,7 +535,7 @@ function isMp4(u) { return /\.mp4(\?|#|$)/i.test(u) || /^media\//.test(u); }
 function playVid(el, src, poster) {
   var w = el.parentElement;
   if (isMp4(src)) {
-    w.innerHTML = '<video class="vframe" controls autoplay playsinline preload="metadata"' + (poster ? ' poster="' + poster + '"' : '') + ' src="' + src + '"></video>';
+    w.innerHTML = '<video class="vframe" controls autoplay playsinline preload="metadata"' + (poster ? ' poster="' + poster + '"' : '') + ' src="' + src + '" onloadedmetadata="if(this.videoHeight>this.videoWidth)this.closest(\'.vwrap\').classList.add(\'vert\')"></video>';
   } else {
     w.innerHTML = '<iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   }
@@ -1230,7 +1230,9 @@ function renderPublicListing(id) {
 }
 function pubBook() {
   var r = window.__pubRow || {};
-  var msg = 'سلام عليكم، عايز أحجز معاينة للعقار رقم ' + (r['رقم'] || '') + ' (' + (r['نوع العقار'] || '') + ' - ' + (r['المنطقة'] || '') + ')';
+  var msg = 'سلام عليكم، عايز أحجز معاينة للعقار ده:\n🏠 ' + (r['نوع العقار'] || '') + ' لـ' + (r['النوع'] || '') + ' - ' + (r['المنطقة'] || '') +
+    '\n🔖 رقم ' + (r['رقم'] || '') + (r['السعر ج.م'] ? '\n💰 ' + fmtPrice(r['السعر ج.م']) : '') +
+    '\n🔗 https://maskan-go.github.io/?listing=' + encodeURIComponent(r['رقم'] || '');
   var h = '<div class="pick-bg" id="pick-bg" onclick="if(event.target===this)closePick()"><div class="pick"><h3>📅 حجز معاينة</h3>' +
     '<div style="font-size:12.5px;color:#6b7a90;text-align:center;margin-bottom:6px">اختار الرقم اللي يوصله طلب الحجز على واتساب</div>';
   ownerContacts().forEach(function (c) {

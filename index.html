@@ -406,7 +406,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>جو</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-4</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-5</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -1230,6 +1230,33 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (had) location.reload(); });
   });
 }
+</script>
+<script>
+/* زر الرجوع: يقفل آخر طبقة مفتوحة، بعدين يرجع للتاب اللي قبله، وبعدها بس يخرج */
+(function () {
+  var pushed = 0, ignore = 0, tabStack = [];
+  function layers() { return document.querySelectorAll('.modal-bg, .pick-bg'); }
+  try { history.replaceState({ s: 'base' }, ''); } catch (e) {}
+  var origShow = window.show;
+  window.show = function (t) {
+    if (t !== tab) {
+      tabStack.push(tab);
+      try { history.pushState({ s: 'tab' }, ''); } catch (e) {}
+    }
+    return origShow(t);
+  };
+  new MutationObserver(function () {
+    var n = layers().length;
+    while (pushed < n) { pushed++; try { history.pushState({ s: 'layer' }, ''); } catch (e) {} }
+    while (pushed > n) { pushed--; ignore++; history.back(); }
+  }).observe(document.body, { childList: true });
+  window.addEventListener('popstate', function () {
+    if (ignore > 0) { ignore--; return; }
+    var ls = layers();
+    if (ls.length) { pushed = Math.max(0, pushed - 1); ls[ls.length - 1].remove(); return; }
+    if (tabStack.length) { origShow(tabStack.pop()); }
+  });
+})();
 </script>
 </body>
 </html>

@@ -175,6 +175,10 @@ document.addEventListener('DOMContentLoaded', function () {
   .welcome iframe { width: 100%; aspect-ratio: 16/9; border: 0; display: block; }
   .welcome iframe.vert { aspect-ratio: 9/16; width: auto; height: min(66vh, 560px); margin: 0 auto; }
 
+  /* ---------- public listing page ---------- */
+  body.pub nav, body.pub #fab, body.pub #lock, body.pub .pin-btn { display: none !important; }
+  body.pub main { padding-bottom: 40px; }
+
   /* ---------- stats strip ---------- */
   .stats { display: flex; gap: 10px; margin-bottom: 14px; }
   .stat {
@@ -379,8 +383,8 @@ document.addEventListener('DOMContentLoaded', function () {
 .mloading { animation:mpulse 1s infinite alternate; }
 .pin-btn { margin-inline-start:auto; background:rgba(255,255,255,.12); border:0; color:#fff; width:38px; height:38px; border-radius:12px; font-size:16px; cursor:pointer; flex:0 0 auto; }
 @keyframes mpulse { from {opacity:.35} to {opacity:1} }
-.vwrap { position: relative; aspect-ratio: 16/9; max-height: 480px; background: #000; border-radius: 14px; overflow: hidden; margin: 8px 0; }
-.vwrap.vert { aspect-ratio: 9/16; max-height: min(66vh, 520px); margin: 8px auto; }
+.vwrap { position: relative; aspect-ratio: 16/9; width: min(100%, 853px); background: #000; border-radius: 14px; overflow: hidden; margin: 8px auto; }
+.vwrap.vert { aspect-ratio: 9/16; width: min(100%, calc(min(66vh, 520px) * 9 / 16)); margin: 8px auto; }
 .vwrap .vframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: #000; }
 .vcover { position: absolute; inset: 0; background-size: cover; background-position: center; background-color: #0a1a33; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .vplaybtn { width: 62px; height: 62px; border-radius: 50%; background: var(--gold2, #ffc233); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
@@ -406,7 +410,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>جو</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-5</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-6</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -530,24 +534,15 @@ function driveIdOf(u) {
   if (/^[\w-]{20,}$/.test(s) && s.indexOf('http') !== 0) return s;
   return null;
 }
-function driveStream(id) { return 'https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t'; }
-function vidFail(v) {
-  var m = /[?&]id=([\w-]+)/.exec(v.src || ''); if (!m) return;
-  var w = v.parentElement;
-  w.innerHTML = '<iframe class="vframe" src="https://drive.google.com/file/d/' + m[1] + '/preview" allow="autoplay" allowfullscreen></iframe>';
-}
+function drivePreview(id) { return 'https://drive.google.com/file/d/' + id + '/preview'; }
 function playVid(el, src) {
   var w = el.parentElement;
-  if (src.indexOf('youtube-nocookie') !== -1) {
-    w.innerHTML = '<iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-  } else {
-    w.innerHTML = '<video class="vframe" controls autoplay playsinline preload="auto" crossorigin="anonymous" onerror="vidFail(this)" src="' + src + '"></video>';
-  }
+  w.innerHTML = '<iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
 }
 function playerHtml(u, poster, vert) {
   var src = ytEmbedUrl(u);
   var d = src ? null : driveIdOf(u);
-  if (d) src = driveStream(d);
+  if (d) src = drivePreview(d);
   if (!src) return '';
   return '<div class="vwrap' + (vert ? ' vert' : '') + '"><div class="vcover"' +
     (poster ? ' style="background-image:url(\'' + esc(poster) + '\')"' : '') +
@@ -559,11 +554,10 @@ function playWelcome() {
   if (!box) return;
   var src = ytEmbedUrl(WELCOME_VIDEO_URL);
   var d = src ? null : driveIdOf(WELCOME_VIDEO_URL);
-  if (d) src = driveStream(d);
+  if (d) src = drivePreview(d);
   if (!src) { toast('الفيديو هيتضاف قريباً'); return; }
   var vert = WELCOME_VIDEO_VERTICAL ? ' vert' : '';
-  if (d) box.innerHTML = '<div class="vwrap' + vert + '"><video class="vframe" controls autoplay playsinline crossorigin="anonymous" onerror="vidFail(this)" src="' + src.replace(/&/g, '&amp;') + '"></video></div>';
-  else box.innerHTML = '<div class="vwrap' + vert + '"><iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  box.innerHTML = '<div class="vwrap' + vert + '"><iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
 }
 let DB = { 'عقارات': [], 'عملاء': [], 'معاينات': [] };
 let tab = 'عقارات';
@@ -785,7 +779,7 @@ function shareListing(id) {
     (r['المساحة م²'] ? '\n📐 ' + r['المساحة م²'] + ' م²' : '') +
     (r['الغرف'] ? '\n🛏 ' + r['الغرف'] + ' غرف' : '') +
     (r['تفاصيل'] ? '\n' + r['تفاصيل'] : '') +
-    '\n📞 مسكن جو: ' + OWNER_PHONES.join(' - ') + '\n🔗 شوف الصور والفيديو: ' + EXEC_URL + '?page=listing&id=' + encodeURIComponent(r['رقم']);
+    '\n📞 مسكن جو: ' + OWNER_PHONES.join(' - ') + '\n🔗 شوف الصور والفيديو: https://maskan-go.github.io/?listing=' + encodeURIComponent(r['رقم']);
   if (navigator.share) {
     navigator.share({ title: 'مسكن جو', text: text }).catch(function () {});
   } else if (navigator.clipboard) {
@@ -1199,7 +1193,39 @@ document.getElementById('pin-go').onclick = submitPin;
 document.getElementById('pin-in').addEventListener('keydown', function (e) {
   if (e.key === 'Enter') submitPin();
 });
-if (getPin()) load(); else showLock('');
+function waOwner(txt) { return 'https://wa.me/' + waNum(OWNER_PHONES[0]) + '?text=' + encodeURIComponent(txt); }
+function renderPublicListing(id) {
+  document.body.classList.add('pub');
+  fetch(EXEC_URL + '?api=listing&id=' + encodeURIComponent(id))
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      window.__bootOK = true;
+      if (!res || !res.ok || !res.data) throw new Error('notfound');
+      var r = res.data;
+      var photos = parseMedia(r['صور']);
+      var h = '<div style="height:10px"></div>';
+      if (photos.length) h += '<div class="gallery">' + photos.map(function (p) { return '<img src="' + esc(mediaImg(p)) + '" loading="lazy">'; }).join('') + '</div>';
+      h += '<h2 style="margin:12px 0 4px">' + esc(r['نوع العقار']) + ' لـ' + esc(r['النوع']) + ' - ' + esc(r['المنطقة']) + '</h2>';
+      h += '<div class="kv"><b>السعر:</b> ' + fmtPrice(r['السعر ج.م']) + (r['النوع'] === 'إيجار' ? ' / شهر' : '') + '</div>';
+      h += '<div class="kv"><b>الحالة:</b> ' + esc(r['الحالة']) + '</div>';
+      if (r['المساحة م²']) h += '<div class="kv"><b>المساحة:</b> ' + esc(r['المساحة م²']) + ' م²</div>';
+      if (r['الغرف']) h += '<div class="kv"><b>الغرف:</b> ' + esc(r['الغرف']) + '</div>';
+      if (r['تفاصيل']) h += '<div class="kv" style="white-space:pre-line">' + esc(r['تفاصيل']) + '</div>';
+      parseMedia(r['فيديو']).forEach(function (vid) { h += playerHtml(vid, photos.length ? mediaThumb(photos[0]) : '', false); });
+      h += '<div class="btnrow">' +
+        '<a class="btn btn-call" href="tel:' + esc(OWNER_PHONES[0]) + '">' + PHONE_IC + ' اتصل</a>' +
+        '<a class="btn btn-wa" target="_blank" href="' + waOwner('سلام عليكم، عايز أستفسر عن العقار رقم ' + r['رقم'] + ' (' + r['نوع العقار'] + ' - ' + r['المنطقة'] + ')') + '">' + WA_IC + ' واتساب</a>' +
+        '<a class="btn btn-gold" target="_blank" href="' + waOwner('سلام عليكم، عايز أحجز معاينة للعقار رقم ' + r['رقم'] + ' (' + r['نوع العقار'] + ' - ' + r['المنطقة'] + ')') + '">📅 حجز معاينة</a></div>';
+      document.getElementById('app').innerHTML = h;
+    })
+    .catch(function () {
+      window.__bootOK = true;
+      document.getElementById('app').innerHTML = '<div class="empty"><div class="big">🔍</div>العقار ده مش متاح دلوقتي.<br><br><a class="btn btn-gold" href="/">افتح مسكن جو</a></div>';
+    });
+}
+var __pubId = new URLSearchParams(location.search).get('listing');
+if (__pubId) renderPublicListing(__pubId);
+else if (getPin()) load(); else showLock('');
 </script>
 <script>
 /* فتح عقار من رابط مشاركة */

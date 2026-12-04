@@ -410,7 +410,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>جو</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-7</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-8</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -531,17 +531,24 @@ function driveIdOf(u) {
   return null;
 }
 function drivePreview(id) { return 'https://drive.google.com/file/d/' + id + '/preview'; }
-function playVid(el, src) {
+function isMp4(u) { return /\.mp4(\?|#|$)/i.test(u) || /^media\//.test(u); }
+function playVid(el, src, poster) {
   var w = el.parentElement;
-  w.innerHTML = '<iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  if (isMp4(src)) {
+    w.innerHTML = '<video class="vframe" controls autoplay playsinline preload="metadata"' + (poster ? ' poster="' + poster + '"' : '') + ' src="' + src + '"></video>';
+  } else {
+    w.innerHTML = '<iframe class="vframe" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  }
 }
 function playerHtml(u, poster, vert) {
+  u = String(u || '').trim();
   var d = driveIdOf(u);
-  if (!d) return '';
-  var src = drivePreview(d);
+  var src = d ? drivePreview(d) : (isMp4(u) ? u : '');
+  if (!src) return '';
+  var vp = poster || (isMp4(src) && src.indexOf('media/') === 0 ? src.replace(/\.mp4$/i, '.jpg') : '');
   return '<div class="vwrap' + (vert ? ' vert' : '') + '"><div class="vcover"' +
-    (poster ? ' style="background-image:url(\'' + esc(poster) + '\')"' : '') +
-    ' onclick="playVid(this,\'' + src.replace(/&/g, '&amp;') + '\')">' +
+    (vp ? ' style="background-image:url(\'' + esc(vp) + '\')"' : '') +
+    ' onclick="playVid(this,\'' + src.replace(/&/g, '&amp;') + '\',\'' + vp.replace(/&/g, '&amp;') + '\')">' +
     '<span class="vplaybtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="#0a1a33"><path d="M8 5.5v13l11-6.5z"/></svg></span></div></div>';
 }
 function playWelcome() {
@@ -1199,6 +1206,7 @@ function renderPublicListing(id) {
       window.__bootOK = true;
       if (!res || !res.ok || !res.data) throw new Error('notfound');
       var r = res.data;
+      window.__pubRow = r;
       var photos = parseMedia(r['صور']);
       var h = '<div style="height:10px"></div>';
       if (photos.length) h += '<div class="gallery">' + photos.map(function (p) { return '<img src="' + esc(mediaImg(p)) + '" loading="lazy">'; }).join('') + '</div>';
@@ -1212,13 +1220,24 @@ function renderPublicListing(id) {
       h += '<div class="btnrow">' +
         '<a class="btn btn-call" href="tel:' + esc(OWNER_PHONES[0]) + '">' + PHONE_IC + ' اتصل</a>' +
         '<a class="btn btn-wa" target="_blank" href="' + waOwner('سلام عليكم، عايز أستفسر عن العقار رقم ' + r['رقم'] + ' (' + r['نوع العقار'] + ' - ' + r['المنطقة'] + ')') + '">' + WA_IC + ' واتساب</a>' +
-        '<a class="btn btn-gold" target="_blank" href="' + waOwner('سلام عليكم، عايز أحجز معاينة للعقار رقم ' + r['رقم'] + ' (' + r['نوع العقار'] + ' - ' + r['المنطقة'] + ')') + '">📅 حجز معاينة</a></div>';
+        '<a class="btn btn-gold" href="#" onclick="pubBook();return false">📅 حجز معاينة</a></div>';
       document.getElementById('app').innerHTML = h;
     })
     .catch(function () {
       window.__bootOK = true;
       document.getElementById('app').innerHTML = '<div class="empty"><div class="big">🔍</div>العقار ده مش متاح دلوقتي.<br><br><a class="btn btn-gold" href="/">افتح مسكن جو</a></div>';
     });
+}
+function pubBook() {
+  var r = window.__pubRow || {};
+  var msg = 'سلام عليكم، عايز أحجز معاينة للعقار رقم ' + (r['رقم'] || '') + ' (' + (r['نوع العقار'] || '') + ' - ' + (r['المنطقة'] || '') + ')';
+  var h = '<div class="pick-bg" id="pick-bg" onclick="if(event.target===this)closePick()"><div class="pick"><h3>📅 حجز معاينة</h3>' +
+    '<div style="font-size:12.5px;color:#6b7a90;text-align:center;margin-bottom:6px">اختار الرقم اللي يوصله طلب الحجز على واتساب</div>';
+  ownerContacts().forEach(function (c) {
+    h += '<a class="btn btn-wa" target="_blank" href="https://wa.me/' + waNum(c.p) + '?text=' + encodeURIComponent(msg) + '" onclick="setTimeout(closePick,300)">' + WA_IC + ' ' + c.n + ' - ' + c.p + '</a>';
+  });
+  h += '<button class="btn btn-ghost" onclick="closePick()">إلغاء</button></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
 }
 var __pubId = new URLSearchParams(location.search).get('listing');
 if (__pubId) renderPublicListing(__pubId);

@@ -406,7 +406,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>جو</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-2</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-3</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -940,15 +940,24 @@ function compressImage(file, cb) {
 }
 
 /* ---------- عملاء ---------- */
+var CLIENT_KINDS = ['شراء شقة','شراء أرض','شراء محل / تجاري','بيع شقة','بيع أرض','بيع عقار','إيجار شقة','أخرى'];
+var clientFilter = 'الكل';
+function setClientFilter(f) { clientFilter = f; renderClients(); }
+function clientGroup(k) { k = String(k || ''); return k.indexOf('شراء') === 0 ? 'شراء' : k.indexOf('بيع') === 0 ? 'بيع' : k.indexOf('إيجار') === 0 ? 'إيجار' : 'أخرى'; }
 function renderClients() {
-  const rows = DB['عملاء'] || [];
-  if (!rows.length) { document.getElementById('app').innerHTML = '<div class="empty"><div class="big">👥</div>لسه مفيش عملاء. دوس + عشان تسجل أول عميل.</div>'; return; }
-  document.getElementById('app').innerHTML = rows.map(r =>
+  const all = DB['عملاء'] || [];
+  const rows = clientFilter === 'الكل' ? all : all.filter(r => clientGroup(r['يهتم بـ']) === clientFilter);
+  const chips = '<div class="chips" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap">' + ['الكل','شراء','بيع','إيجار'].map(function (f) {
+    const n = f === 'الكل' ? all.length : all.filter(r => clientGroup(r['يهتم بـ']) === f).length;
+    return '<button class="btn ' + (clientFilter === f ? 'btn-gold' : 'btn-ghost') + ' btn-sm" onclick="setClientFilter(\'' + f + '\')">' + f + ' (' + n + ')</button>';
+  }).join('') + '</div>';
+  if (!all.length) { document.getElementById('app').innerHTML = '<div class="empty"><div class="big">👥</div>لسه مفيش عملاء. دوس + عشان تسجل أول عميل.</div>'; return; }
+  document.getElementById('app').innerHTML = chips + (rows.length ? '' : '<div class="empty">مفيش عملاء في الفئة دي</div>') + rows.map(r =>
     '<div class="card"><div class="row-card">' +
     '<div class="avatar">' + esc(String(r['الاسم'] || '؟').trim().charAt(0)) + '</div>' +
     '<div class="rbody"><div class="rname">' + esc(r['الاسم']) + '</div>' +
     '<div class="rmeta">' + esc(r['رقم التليفون']) + '</div>' +
-    '<span class="tag">' + esc(r['يهتم بـ']) + (r['الميزانية ج.م'] ? ' · ' + fmtPrice(r['الميزانية ج.م']) : '') + '</span>' +
+    '<span class="tag" style="' + (clientGroup(r['يهتم بـ'])==='شراء' ? 'background:#e3f4ea;color:#17824a' : clientGroup(r['يهتم بـ'])==='بيع' ? 'background:#fdeacb;color:#b45f06' : '') + '">' + esc(r['يهتم بـ']) + (r['الميزانية ج.م'] ? ' · ' + fmtPrice(r['الميزانية ج.م']) : '') + '</span>' +
     (r['ملاحظات'] ? '<div class="rmeta">' + esc(r['ملاحظات']) + '</div>' : '') +
     '<div class="btnrow">' +
     '<a class="btn btn-call btn-sm" href="tel:' + esc(r['رقم التليفون']) + '">' + PHONE_IC + ' اتصل</a>' +
@@ -963,7 +972,7 @@ function clientForm(r) {
   const v = k => esc(r[k] || '');
   return '<label>الاسم</label><input id="f-الاسم" value="' + v('الاسم') + '">' +
   '<label>رقم التليفون</label><input id="f-رقم التليفون" inputmode="tel" value="' + v('رقم التليفون') + '" placeholder="01xxxxxxxxx">' +
-  '<label>يهتم بـ</label><select id="f-يهتم بـ"><option' + (v('يهتم بـ')==='شراء شقة'?' selected':'') + '>شراء شقة</option><option' + (v('يهتم بـ')==='إيجار شقة'?' selected':'') + '>إيجار شقة</option><option' + (v('يهتم بـ')==='بيع عقار'?' selected':'') + '>بيع عقار</option><option' + (v('يهتم بـ')==='أرض'?' selected':'') + '>أرض</option><option' + (v('يهتم بـ')==='أخرى'?' selected':'') + '>أخرى</option></select>' +
+  '<label>نوع الطلب</label><select id="f-يهتم بـ">' + CLIENT_KINDS.map(function (o) { return '<option' + (v('يهتم بـ')===o?' selected':'') + '>' + o + '</option>'; }).join('') + (v('يهتم بـ') && CLIENT_KINDS.indexOf(r['يهتم بـ'])<0 ? '<option selected>' + v('يهتم بـ') + '</option>' : '') + '</select>' +
   '<div class="formrow"><div><label>الميزانية ج.م</label><input id="f-الميزانية ج.م" inputmode="numeric" value="' + v('الميزانية ج.م') + '"></div>' +
   '<div><label>المنطقة المفضلة</label><input id="f-المنطقة المفضلة" value="' + v('المنطقة المفضلة') + '"></div></div>' +
   '<label>ملاحظات</label><textarea id="f-ملاحظات">' + v('ملاحظات') + '</textarea>';

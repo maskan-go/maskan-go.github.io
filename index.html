@@ -410,7 +410,7 @@ a[href*="utm_campaign=freeplan"]{ left:auto !important; right:14px !important; b
     </div>
     <div class="htext">
       <h1>مسكن <b>Go</b></h1>
-      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-9</span></div>
+      <div class="sub">للتسويق العقاري - كفر الدوار <span style="opacity:.5;font-size:10px;margin-inline-start:6px">PWA-10</span></div>
     </div>
     <button class="pin-btn" onclick="openPinChange()" title="تغيير الرقم السري">🔒</button>
   </div>
@@ -841,7 +841,7 @@ function saveListing(id) {
     });
   } else {
     obj['رقم'] = nextId(DB['عقارات']);
-    run('addRow', ['عقارات', obj], function () { DB['عقارات'].push(obj); });
+    run('addRow', ['عقارات', obj], function () { pushOnce('عقارات', obj); });
   }
 }
 
@@ -1024,7 +1024,7 @@ function saveClient(id) {
     });
   } else {
     obj['رقم'] = nextId(DB['عملاء']);
-    run('addRow', ['عملاء', obj], function () { DB['عملاء'].push(obj); });
+    run('addRow', ['عملاء', obj], function () { pushOnce('عملاء', obj); });
   }
 }
 
@@ -1094,7 +1094,7 @@ function saveViewing(id) {
     });
   } else {
     obj['رقم'] = nextId(DB['معاينات']);
-    run('addRow', ['معاينات', obj], function () { DB['معاينات'].push(obj); });
+    run('addRow', ['معاينات', obj], function () { pushOnce('معاينات', obj); });
   }
 }
 
@@ -1143,8 +1143,19 @@ function renderDeals() {
 /* ---------- shared ---------- */
 function gv(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
 function closeModal() { document.querySelectorAll('.modal-bg').forEach(m => m.remove()); }
+var __runLock = false, __runTimer = null;
+function __unlock() {
+  __runLock = false; clearTimeout(__runTimer);
+  document.querySelectorAll('.modal-bg button').forEach(function (b) { b.disabled = false; if (b.dataset.t) { b.textContent = b.dataset.t; } });
+}
 function run(fn, args, onOk, msg) {
+  if (__runLock) return; /* ضغطة تانية وهو بيحفظ: تتجاهل عشان ميتسجلش مرتين */
+  __runLock = true;
+  __runTimer = setTimeout(__unlock, 45000);
+  document.querySelectorAll('.modal-bg .btn-gold').forEach(function (b) { b.dataset.t = b.textContent; b.textContent = 'بيتحفظ...'; });
+  document.querySelectorAll('.modal-bg button').forEach(function (b) { b.disabled = true; });
   const done = function () {
+    __unlock();
     closeModal();
     if (onOk) onOk();
     render();
@@ -1152,10 +1163,15 @@ function run(fn, args, onOk, msg) {
   };
   const runner = google.script.run.withSuccessHandler(done)
     .withFailureHandler(function (e) {
+      __unlock();
       if (isPinError(e)) { closeModal(); localStorage.removeItem('maskan_pin'); showLock('الرقم السري غلط، حاول تاني'); }
       else toast('حصلت مشكلة، حاول تاني');
     });
   runner[fn].apply(runner, [getPin()].concat(args));
+}
+function pushOnce(sheet, obj) {
+  var a = DB[sheet] || (DB[sheet] = []);
+  if (!a.some(function (x) { return String(x['رقم']) === String(obj['رقم']); })) a.push(obj);
 }
 function openPinChange() {
   closeModal();
